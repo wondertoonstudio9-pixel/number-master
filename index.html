@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number Master – Merge Puzzle Game</title>
+<meta name="description" content="Number Master is a free number-merging puzzle with three difficulty levels and a daily challenge.">
+<style>
+/* ===== 1. COLOURS AND BASICS (change colours here) ===== */
+:root{--bg:#eef0ff;--card:#fff;--ink:#241a52;--muted:#5d5788;--main:#5b35e8;--edge:#3b1fb0;--sun:#ffc531}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 ui-rounded,"Trebuchet MS",system-ui,sans-serif}
+[hidden]{display:none!important}
+a{color:var(--main)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;max-width:960px;margin:auto;padding:14px 16px}
+.logo{display:flex;gap:8px;align-items:center;font-weight:900;font-size:1.3rem;color:var(--ink);text-decoration:none}
+.logo b{background:var(--main);color:#fff;border-radius:9px;padding:0 10px;box-shadow:0 4px 0 var(--edge)}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{padding:4px 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:700}
+nav a[aria-current]{background:var(--ink);color:#fff}
+main{max-width:720px;margin:auto;padding:8px 16px 40px}
+h1{font-size:clamp(2.4rem,10vw,4.4rem);line-height:1;font-weight:900;margin-bottom:14px}
+h2{font-size:1.7rem;margin-bottom:10px}
+h3{margin-top:16px}
+p,ul{margin-bottom:10px}
+ul{padding-left:22px}
+.center{text-align:center}
+.card{background:var(--card);border-radius:18px;padding:22px}
+button,.btn{font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 16px;background:#fff;color:var(--ink);box-shadow:0 4px 0 #c3c4ea;cursor:pointer;text-decoration:none;display:inline-block}
+button:active,.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c3c4ea}
+.primary,button[aria-pressed=true]{background:var(--main);color:#fff;box-shadow:0 4px 0 var(--edge)}
+:focus-visible{outline:3px solid #ff5d8f;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0}
+.demo{display:flex;justify-content:center;align-items:center;gap:12px;margin:28px 0;font-size:2rem;font-weight:900}
+.demo span{width:70px;height:70px;display:grid;place-items:center;border-radius:14px;color:#fff;box-shadow:0 7px 0 #0003}
+
+/* ===== 2. GAME BOARD ===== */
+.game{max-width:460px;margin:auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:var(--card);border-radius:12px;padding:6px;font-size:.85rem;color:var(--muted)}
+.stats b{display:block;font-size:1.5rem;color:var(--ink)}
+.wrap{position:relative;background:var(--ink);border-radius:20px;padding:7px}
+#board{position:relative;aspect-ratio:1;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.tile,.cell{position:absolute;left:0;top:0;width:20%;height:20%;padding:4px}
+.tile{transition:transform .18s ease-in;cursor:pointer}
+.tile div{width:100%;height:100%;display:grid;place-items:center;border-radius:13px;background:var(--c);color:#fff;font-weight:900;font-size:clamp(1.1rem,6vw,1.9rem);box-shadow:inset 0 -6px 0 #0003;text-shadow:0 2px 0 #0004}
+.cell{pointer-events:none;z-index:3;border-radius:14px}
+.cell.cursor::after,.cell.picked::after{content:"";display:block;height:100%;border-radius:13px;border:4px dashed #fff}
+.cell.picked::after{border:5px solid var(--sun)}
+.pop div{animation:pop .25s}
+.shake div{animation:shake .3s}
+@keyframes pop{50%{transform:scale(1.16)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.over{position:absolute;inset:0;z-index:5;background:#241a52ee;color:#fff;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#message{min-height:1.6em;text-align:center;font-weight:700;margin-top:10px}
+
+/* ===== 3. FORMS AND ADS ===== */
+input,textarea{width:100%;font:inherit;padding:10px;margin-bottom:10px;border:2px solid #c3c4ea;border-radius:10px}
+.ad-slot{margin:40px auto 0;max-width:728px;min-height:90px}
+footer{text-align:center;padding:20px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ===== 4. POLISH ===== */
+body{background:radial-gradient(#5b35e81f 1.5px,transparent 2px) 0 0/22px 22px,linear-gradient(#f4f1ff,#e4e9ff) fixed;min-height:100vh;-webkit-tap-highlight-color:transparent}
+h1,h2{letter-spacing:-.02em;line-height:1.15}
+.stats b{font-variant-numeric:tabular-nums}
+.card,.stats div{box-shadow:0 8px 24px #241a5214}
+.wrap{box-shadow:0 10px 0 #140d35,0 22px 40px #241a5240}
+button,.btn{min-height:44px;touch-action:manipulation;transition:transform .08s,filter .15s}
+button:hover,.btn:hover{filter:brightness(1.08)}
+.game{max-width:min(460px,max(280px,calc(100vh - 220px)))}
+.game details{margin-top:14px}
+summary{font-weight:800;cursor:pointer;min-height:32px}
+.tile{transition:transform .2s cubic-bezier(.3,.7,.4,1.15)}
+.tile div{background:linear-gradient(#fff3,#0000 55%),var(--c)}
+.pop div{animation:pop .32s ease-out}
+@keyframes pop{40%{transform:scale(1.2) rotate(-3deg);filter:brightness(1.3)}70%{transform:scale(.95)}}
+.over:not([hidden]){animation:fade .35s}
+@keyframes fade{from{opacity:0;transform:scale(.92)}}
+.over h2{font-size:2.4rem}
+.trophy{display:none;font-size:5rem;line-height:1;color:var(--sun)}
+.victory{background:linear-gradient(160deg,#5b35e8f2,#241a52f5)}
+.victory .trophy{display:block;animation:spin .8s ease-out}
+@keyframes spin{from{transform:scale(0) rotate(-200deg)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:500px){header{justify-content:center;padding:10px}nav a{padding:6px 7px;font-size:.9rem}main{padding:4px 12px 30px}#modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#modes button{padding:8px 2px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#home"><b>N</b>Number Master</a>
+  <nav aria-label="Main">
+    <a href="#home">Home</a><a href="#play">Play</a><a href="#how">How to Play</a><a href="#about">About Us</a><a href="#contact">Contact Us</a>
+  </nav>
+</header>
+
+<main>
+  <section id="home" class="page center">
+    <h1>Number Master</h1>
+    <p>Match neighbours, double the number and plan your way to the biggest tile.</p>
+    <div class="demo" aria-hidden="true"><span style="background:#2f80ed">4</span>+<span style="background:#2f80ed">4</span>=<span style="background:#0e9f8a">8</span></div>
+    <div class="row">
+      <a class="btn primary" href="#play">Play now</a>
+      <button id="homeDaily">Daily challenge</button>
+      <a class="btn" href="#how">How to Play</a>
+    </div>
+    <!-- Advertisement space: hidden until ADS_ENABLED is true -->
+    <div class="ad-slot" hidden></div>
+  </section>
+
+  <section id="play" class="page game">
+    <div class="row" id="modes">
+      <button data-mode="easy">Easy</button><button data-mode="medium">Medium</button><button data-mode="hard">Hard</button><button data-mode="daily">Daily</button>
+    </div>
+    <div class="stats">
+      <div>Score<b id="score">0</b></div><div>Best<b id="best">0</b></div><div>Moves left<b id="moves">0</b></div>
+    </div>
+    <p id="message" aria-live="polite"></p>
+    <p id="spoken" class="sr" aria-live="polite"></p>
+    <div class="wrap">
+      <div id="board" tabindex="0" role="application" aria-label="Puzzle board. Arrow keys move, Enter selects, then an arrow merges."></div>
+      <div class="over" id="over" role="dialog" aria-labelledby="overTitle" hidden>
+        <div class="trophy" aria-hidden="true">★</div>
+        <h2 id="overTitle">Game over</h2>
+        <p id="result"></p>
+        <div class="row"><button id="keep">Keep playing</button><button class="primary" id="again">Play again</button><a class="btn" href="#home">Home</a></div>
+      </div>
+    </div>
+    <div class="row">
+      <button id="restart">Restart</button><button id="newGame">New Game</button><button id="sound">Sound: on</button>
+    </div>
+    <p class="center">Restart replays this board. New Game deals a fresh one.</p>
+    <details class="card"><summary>How to play</summary><p>Tap two equal tiles that share a side, or swipe one onto the other. The second tile doubles. Reach your goal tile to win, then keep going for a higher score.</p></details>
+  </section>
+
+  <section id="how" class="page card">
+    <h2>How to Play</h2>
+    <ul>
+      <li>Merge two equal tiles that sit side by side (up, down, left or right).</li>
+      <li>The <b>second</b> tile you choose doubles. Tiles above the gap fall and new ones drop in.</li>
+      <li>Each merge uses 1 move and adds the new number to your score.</li>
+      <li>In Easy, Medium and Hard, a new highest tile gives you 5 extra moves.</li>
+      <li>Win by reaching the goal: Easy 64, Medium 128, Hard 256, Daily 128. You can keep playing afterwards.</li>
+      <li>The game ends when moves run out or no equal neighbours remain.</li>
+      <li>Daily Challenge: same board for everyone each day, 30 moves, no extra moves.</li>
+    </ul>
+    <h3>Controls</h3>
+    <ul>
+      <li><b>Mouse or touch:</b> tap a tile and then its neighbour, or swipe from one onto the other.</li>
+      <li><b>Keyboard:</b> arrows move, Enter or Space selects, then an arrow merges. Esc cancels, R restarts, N starts a new game.</li>
+    </ul>
+    <div class="ad-slot" hidden></div>
+  </section>
+
+  <section id="about" class="page card">
+    <h2>About Us</h2>
+    <p>Number Master is a small, independent puzzle game. We want it to be quick to learn, rewarding to plan and free to play in any modern browser.</p>
+  </section>
+
+  <section id="contact" class="page card">
+    <h2>Contact Us</h2>
+    <form id="form" hidden>
+      <label for="subject">Subject</label><input id="subject" required>
+      <label for="body">Message</label><textarea id="body" rows="5" required></textarea>
+      <button class="primary">Open in my email app</button>
+    </form>
+    <p id="noEmail">Our contact address is not published yet. Please check back soon.</p>
+  </section>
+
+  <section id="privacy" class="page card">
+    <h2>Privacy Policy</h2>
+    <p>Number Master has no accounts, analytics, advertising or tracking cookies. Best scores and your sound setting are saved only in your own browser (localStorage). Clearing your browser data removes them.</p>
+    <p>If you email us, we receive your address and message and use them to reply. A website host may keep standard server logs. This policy will be updated before any advertising or analytics is added.</p>
+  </section>
+
+  <section id="terms" class="page card">
+    <h2>Terms of Use</h2>
+    <p>You may play Number Master for personal enjoyment. The game is provided “as is”, without guarantees that it will always be available or free of errors. Scores are stored on your device, have no money value and can be lost.</p>
+    <p>Please do not misuse the site or copy it and present it as your own. These terms may change as the game develops.</p>
+  </section>
+</main>
+<footer><a href="#privacy">Privacy Policy</a> &nbsp; <a href="#terms">Terms</a><br>© 2026 Number Master</footer>
+
+<!-- ===== GAME RULES (no screen code here) ===== -->
+<script id="logic">
+const SIZE = 5;
+const MODES = {
+  easy:   { moves: 60, kinds: 3, goal: 64 },
+  medium: { moves: 45, kinds: 4, goal: 128 },
+  hard:   { moves: 35, kinds: 5, goal: 256 },
+  daily:  { moves: 30, kinds: 4, goal: 128 }
+};
+
+// Repeatable random numbers: the same seed gives the same game
+function makeRandom(seed) {
+  return function () {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function newTile(g) {
+  return { id: ++g.lastId, v: 2 ** (1 + Math.floor(g.random() * MODES[g.mode].kinds)) };
+}
+// True when two squares (0–24) share a side
+function areNeighbours(a, b) {
+  return Math.abs(a % SIZE - b % SIZE) + Math.abs(Math.floor(a / SIZE) - Math.floor(b / SIZE)) === 1;
+}
+function hasMove(board) {
+  return board.some((t, a) => board.some((u, b) => areNeighbours(a, b) && t.v === u.v));
+}
+function createGame(mode, seed) {
+  const g = { mode, seed, random: makeRandom(seed), lastId: 0, score: 0,
+              moves: MODES[mode].moves, top: 2 ** MODES[mode].kinds, over: false };
+  do { g.board = Array.from({ length: SIZE * SIZE }, () => newTile(g)); } while (!hasMove(g.board));
+  return g;
+}
+function isValid(g, a, b) {
+  const ok = i => Number.isInteger(i) && i >= 0 && i < SIZE * SIZE;
+  return ok(a) && ok(b) && !g.over && !!g.board[a] && !!g.board[b] && areNeighbours(a, b) && g.board[a].v === g.board[b].v;
+}
+// Step 1: tile a merges into tile b, leaving a gap at a
+function merge(g, a, b) {
+  if (!isValid(g, a, b)) return false;
+  const target = g.board[b];
+  g.board[a] = null;
+  target.v *= 2;
+  g.score += target.v;
+  g.moves--;
+  if (target.v > g.top) { g.top = target.v; if (g.mode !== 'daily') g.moves += 5; }
+  return true;
+}
+// Step 2: tiles fall, new tiles fill the top. Returns new tile ids with their drop height
+function collapse(g) {
+  const fresh = new Map();
+  for (let c = 0; c < SIZE; c++) {
+    const kept = [];
+    for (let r = 0; r < SIZE; r++) if (g.board[r * SIZE + c]) kept.push(g.board[r * SIZE + c]);
+    const gap = SIZE - kept.length;
+    for (let r = 0; r < gap; r++) { const t = newTile(g); fresh.set(t.id, gap); kept.splice(r, 0, t); }
+    kept.forEach((t, r) => g.board[r * SIZE + c] = t);
+  }
+  g.over = g.moves <= 0 || !hasMove(g.board);
+  return fresh;
+}
+</script>
+
+<!-- ===== SCREEN, CONTROLS AND SOUND ===== -->
+<script>
+const CONTACT_EMAIL = '';   // Type your email between the quotes to switch on the contact form
+const ADS_ENABLED = false;  // Change to true only after adding real ad code to the ad-slot boxes
+
+const $ = id => document.getElementById(id);
+const boardEl = $('board');
+let game, mode = 'easy', picked = null, cursor = 12, busy = false, paused = false, won = false, press = null, round = 0, audio;
+const elements = new Map();  // tile id -> element on screen
+
+// Saving. try/catch keeps the game working if the browser blocks storage
+function load(key, fallback) { try { return localStorage.getItem(key) ?? fallback; } catch (e) { return fallback; } }
+function save(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+let soundOn = load('nm_sound', 'on') === 'on';
+
+function beep(freq, length = 0.12) {
+  if (!soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    const osc = audio.createOscillator(), vol = audio.createGain();
+    osc.type = 'triangle'; osc.frequency.value = freq;
+    vol.gain.setValueAtTime(0.15, audio.currentTime);
+    vol.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + length);
+    osc.connect(vol).connect(audio.destination);
+    osc.start(); osc.stop(audio.currentTime + length);
+  } catch (e) {}
+}
+
+function today() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+const bestKey = () => 'nm_best_' + (game.mode === 'daily' ? 'daily_' + game.seed : game.mode);
+
+function start(newMode, seed) {
+  mode = newMode;
+  if (mode === 'daily') seed = seed ?? today();   // Restart keeps the same day
+  game = createGame(mode, seed ?? Math.floor(Math.random() * 1e9));
+  round++; busy = false; paused = false; won = false; picked = null; cursor = 12; press = null;
+  elements.clear();
+  boardEl.innerHTML = '';
+  for (let i = 0; i < 25; i++) {   // highlight squares for cursor and selection
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.style.transform = `translate(${i % 5 * 100}%,${Math.floor(i / 5) * 100}%)`;
+    boardEl.appendChild(cell);
+  }
+  $('message').textContent = mode === 'daily' ? `Challenge for ${new Date().toLocaleDateString()}: reach ${MODES.daily.goal} in 30 moves.` : `Goal: make a ${MODES[mode].goal} tile.`;
+  draw();
+}
+
+function draw(fresh = new Map()) {
+  game.board.forEach((tile, i) => {
+    if (!tile) return;
+    const x = i % 5 * 100, y = Math.floor(i / 5) * 100;
+    let el = elements.get(tile.id);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'tile';
+      el.appendChild(document.createElement('div'));
+      el.style.transform = `translate(${x}%,${y - (fresh.get(tile.id) || 0) * 100}%)`;
+      boardEl.appendChild(el);
+      elements.set(tile.id, el);
+      el.offsetHeight;  // makes the browser notice the start position, so it animates
+    }
+    el.style.transform = `translate(${x}%,${y}%)`;
+    const colours = ['#e8477a','#2f80ed','#0e9f8a','#d97706','#8b45d6','#d9443f','#3f8f2f','#1c6e9e','#a83279','#6b5b95'];
+    el.firstChild.style.setProperty('--c', colours[(Math.log2(tile.v) - 1) % colours.length]);
+    el.firstChild.style.fontSize = tile.v >= 1000 ? '1rem' : '';
+    el.firstChild.textContent = tile.v;
+  });
+  boardEl.querySelectorAll('.cell').forEach((cell, i) => {
+    cell.classList.toggle('picked', i === picked);
+    cell.classList.toggle('cursor', i === cursor && document.activeElement === boardEl);
+  });
+  const best = Math.max(Number(load(bestKey(), 0)) || 0, game.score);
+  save(bestKey(), best);
+  $('score').textContent = game.score;
+  $('best').textContent = best;
+  $('moves').textContent = game.moves;
+  const goal = MODES[game.mode].goal;
+  const justWon = !won && game.top >= goal;
+  if (justWon) { won = true; paused = true; [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, .25), i * 130)); }
+  const show = paused || game.over, victory = won && show;
+  $('over').hidden = !show;
+  $('over').classList.toggle('victory', victory);
+  $('overTitle').textContent = victory ? 'You win!' : 'Game over';
+  $('result').textContent = (victory ? `You reached the ${goal} goal. ` : game.moves <= 0 ? 'You used all your moves. ' : 'No equal neighbours left. ') + `Score: ${game.score}. Best: ${best}.`;
+  $('keep').hidden = game.over;
+  boardEl.inert = show;
+  if (justWon || (show && game.over)) (game.over ? $('again') : $('keep')).focus({ preventScroll: true });
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+}
+
+function tryMerge(a, b) {
+  if (busy || paused || game.over || !game.board[a] || !game.board[b]) return;
+  const sourceId = game.board[a].id, targetId = game.board[b].id;
+  picked = null;
+  if (!merge(game, a, b)) {
+    const el = elements.get(sourceId);
+    el.classList.remove('shake'); el.offsetHeight; el.classList.add('shake');
+    $('message').textContent = 'Not a match. Choose equal tiles that share a side.';
+    beep(140);
+    draw();
+    return;
+  }
+  busy = true;
+  const thisRound = round, source = elements.get(sourceId), target = elements.get(targetId);
+  source.style.transform = target.style.transform;   // slide into the target
+  setTimeout(() => {
+    if (thisRound !== round) return;                 // a new game was started meanwhile
+    source.remove(); elements.delete(sourceId);
+    target.classList.remove('pop'); target.offsetHeight; target.classList.add('pop');
+    cursor = b;
+    const fresh = collapse(game);
+    busy = false;
+    $('message').textContent = `You made ${game.board.find(t => t.id === targetId).v}!`;
+    beep(300 + Math.log2(game.top) * 40 + Math.random() * 60);
+    if (game.over) beep(110, 0.6);
+    draw(fresh);
+  }, 180);
+}
+
+// Tap / click a square
+function choose(i) {
+  if (busy || paused || game.over || !game.board[i]) return;
+  cursor = i;
+  if (picked === i) picked = null;
+  else if (picked !== null && areNeighbours(picked, i)) return tryMerge(picked, i);
+  else { picked = i; beep(520, 0.05); }
+  draw();
+}
+
+// Mouse and touch: a short press is a tap, a drag is a swipe
+boardEl.addEventListener('pointerdown', e => {
+  const box = boardEl.getBoundingClientRect();
+  if (!e.isPrimary || e.button > 0) return;   // ignore second fingers and right-clicks
+  const square = v => Math.max(0, Math.min(4, Math.floor(v * 5)));
+  const c = square((e.clientX - box.left) / box.width);
+  const r = square((e.clientY - box.top) / box.height);
+  press = { i: r * 5 + c, x: e.clientX, y: e.clientY, id: e.pointerId };
+  try { boardEl.setPointerCapture(e.pointerId); } catch (err) {}
+});
+boardEl.addEventListener('pointerup', e => {
+  if (!press || e.pointerId !== press.id) return;
+  const dx = e.clientX - press.x, dy = e.clientY - press.y, from = press.i;
+  press = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return choose(from);
+  swipe(from, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp'));
+});
+boardEl.addEventListener('pointercancel', () => press = null);
+
+// The square next to "from" in a direction, or "from" itself at the edge
+function step(from, key) {
+  const r = Math.floor(from / 5), c = from % 5;
+  if (key === 'ArrowUp' && r > 0) return from - 5;
+  if (key === 'ArrowDown' && r < 4) return from + 5;
+  if (key === 'ArrowLeft' && c > 0) return from - 1;
+  if (key === 'ArrowRight' && c < 4) return from + 1;
+  return from;
+}
+function swipe(from, key) {
+  const to = step(from, key);
+  if (to !== from) tryMerge(from, to);
+}
+
+document.addEventListener('keydown', e => {
+  if ($('play').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key === 'r') return start(mode, game.seed);
+  if (key === 'n') return start(mode);
+  // Leave Enter and Space working normally on buttons and links
+  if (e.target !== boardEl && e.target !== document.body) return;
+  if (e.key.startsWith('Arrow')) {
+    e.preventDefault();
+    if (picked !== null) swipe(picked, e.key);
+    else {
+      boardEl.focus(); cursor = step(cursor, e.key); draw();
+      $('spoken').textContent = `Row ${Math.floor(cursor / 5) + 1}, column ${cursor % 5 + 1}, value ${game.board[cursor]?.v ?? 'empty'}`;
+    }
+  } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(cursor); }
+  else if (e.key === 'Escape') { picked = null; draw(); }
+});
+
+// Buttons
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => start(b.dataset.mode));
+$('keep').onclick = () => { paused = false; draw(); boardEl.focus(); };
+$('restart').onclick = () => start(mode, game.seed);
+$('newGame').onclick = $('again').onclick = () => {
+  start(mode);
+  if (mode === 'daily') $('message').textContent = 'The daily board is the same all day. Try to beat your score.';
+};
+$('homeDaily').onclick = () => { start('daily'); location.hash = 'play'; };
+function soundLabel() { $('sound').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); }
+$('sound').onclick = () => { soundOn = !soundOn; save('nm_sound', soundOn ? 'on' : 'off'); soundLabel(); beep(600); };
+
+// Page navigation
+function showPage() {
+  const name = location.hash.slice(1);
+  const page = [...document.querySelectorAll('.page')].find(p => p.id === name) || $('home');
+  document.querySelectorAll('.page').forEach(p => p.hidden = p !== page);
+  document.querySelectorAll('nav a').forEach(a =>
+    a.hash === '#' + page.id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', showPage);
+
+// Contact form (opens the visitor's email app, so no server is needed)
+if (CONTACT_EMAIL) { $('form').hidden = false; $('noEmail').hidden = true; }
+$('form').onsubmit = e => {
+  e.preventDefault();
+  location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent($('subject').value)}&body=${encodeURIComponent($('body').value)}`;
+};
+document.querySelectorAll('.ad-slot').forEach(slot => slot.hidden = !ADS_ENABLED);
+
+soundLabel();
+start('easy');
+showPage();
+</script>
+</body>
+</html>
